@@ -41,6 +41,8 @@ class AreaRule(Rule):
 
     def __init__(self, ctx, pairs):
         self.required = {}                  # case -> taille imposée
+        self.ctx = ctx
+        self.sum_exact = False
         n_valid = ctx.valid_mask.bit_count()
         for cell, size in pairs:
             i = ctx.idx.get(cell)
@@ -64,6 +66,9 @@ class AreaRule(Rule):
                     self.lt[s] |= bit[i]
         self.clue_cells = self.numbered
         self.preferred_cells = self.numbered    # peu de régions possibles : on commence par là
+
+    def ready(self):
+        self.sum_exact = "solitude" in self.ctx.rule_types and self.ctx.clue_cells == self.numbered
 
     # --- construction d'une région : state = (taille imposée ou 0, cases déjà prises) ---
     def start(self, i):
@@ -102,6 +107,14 @@ class AreaRule(Rule):
         size = comp.bit_count()
         for s, mask in self.by_value.items():
             if s > size and mask & m:
+                return 0
+        if self.sum_exact:
+            total = 0
+            while m:
+                low = m & -m
+                total += self.required[low.bit_length() - 1]
+                m ^= low
+            if total != size:
                 return 0
         return None
 

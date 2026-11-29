@@ -64,6 +64,7 @@ class PalisadeRule(Rule):
     defines_regions = False
 
     def __init__(self, ctx, pairs):
+        self.ctx = ctx
         self.bit = ctx.bit
         directions = [(-1, 0), (0, 1), (1, 0), (0, -1)]
         allowed = {}                                    # case -> motifs encore possibles
@@ -96,8 +97,10 @@ class PalisadeRule(Rule):
             self.open_nb[i] = {p: sum(nb[d] for d in range(4) if not p >> d & 1) for p in usable}
 
         self.palmask = 0
+        self.near = {}                                  # case -> toutes ses cases voisines
         for i in self.allowed:
             self.palmask |= ctx.bit[i]
+            self.near[i] = sum(self.nb[i])
         # Cases dont l'état peut changer quand on ajoute i à la région : i et ses voisins palissade.
         self.watch = {}
         for i in range(ctx.n):
@@ -107,6 +110,17 @@ class PalisadeRule(Rule):
         self.clue_cells = self.palmask
         self.preferred_cells = self.palmask
 
+    def ready(self):
+        """Avec solitude, une région n'a qu'une case indiquée : un côté ouvert ne peut donc pas
+        mener à une autre case indiquée (ce serait deux indications dans la même région)."""
+        if "solitude" not in self.ctx.rule_types:
+            return
+        for i in list(self.allowed):
+            others = self.ctx.clue_cells & ~self.bit[i]
+            self.allowed[i] = [p for p in self.allowed[i] if not self.open_nb[i][p] & others]
+            if not self.allowed[i]:
+                self.unsatisfiable = True
+    
     # --- construction d'une région : state = masque des cases déjà prises -------------
     def start(self, i):
         return self.add(0, i)
@@ -137,6 +151,16 @@ class PalisadeRule(Rule):
             m ^= low
             if not any(not self.fence_nb[c][p] & region and not self.open_nb[c][p] & ~r
                        for p in self.allowed[c]):
+                return False
+        # Une case palissade que cette région ne rejoindra pas ne doit pas perdre un voisin ouvert
+        # au profit de la région : ce serait impossible à rattraper plus tard.
+        m = self.palmask & ~r
+        while m:
+            low = m & -m
+            c = low.bit_length() - 1
+            m ^= low
+            if self.near[c] & region and not any(not self.open_nb[c][p] & region
+                                                 for p in self.allowed[c]):
                 return False
         return True
 
