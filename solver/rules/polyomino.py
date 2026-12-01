@@ -76,6 +76,7 @@ class PolyominoRule(Rule):
                 self.constrained |= ctx.bit[i]
         self.preferred_cells = self.constrained     # peu de régions possibles : on commence par là
         self.clue_cells = self.constrained
+        self.clue_sizes = {i: len(sig) for i, sig in self.required.items()}
         self._sig = {}
         self._placements = {}               # signature -> masques des placements possibles
 

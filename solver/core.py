@@ -1,7 +1,7 @@
 """Moteur commun : il ne connaît AUCUNE règle, il appelle leurs hooks."""
 from collections import defaultdict
 from types import SimpleNamespace
-from solver.rules import Rule, symbols, gemini, delta, shape_bank, precision, polyomino, mingle_shape, area, palisade, match, mismatch, range_rule, solitude
+from solver.rules import Rule, symbols, gemini, delta, shape_bank, precision, polyomino, mingle_shape, area, palisade, match, mismatch, range_rule, solitude, size_separation, boxy, non_boxy
 from puzzle_utils import prepare_puzzle
 import time
 
@@ -18,7 +18,10 @@ REGISTRY = {
     "match": match.build,
     "mismatch": mismatch.build,
     "range": range_rule.build,
-    "solitude": solitude.build
+    "solitude": solitude.build,
+    "size_separation": size_separation.build,
+    "boxy": boxy.build,
+    "non_boxy": non_boxy.build,
 }
 
 
@@ -108,6 +111,12 @@ def solve_puzzle(puzzle, valid, walls, neighbors, max_solutions,
             raise ValueError(
                 f"La règle {type(r).__name__} compte les cases indiquées par d'autres règles "
                 "(area, palisade, polyomino) : il n'y en a aucune dans ce puzzle.")
+    # Tailles de région imposées par des indications (area, polyomino), case par case.
+    ctx.clue_sizes = {}
+    for r in rules:
+        for i, size in (r.clue_sizes or {}).items():
+            if ctx.clue_sizes.setdefault(i, size) != size:
+                return []                       # deux indications imposent deux tailles à une même case
     for r in rules:
         r.ready()
     if any(r.unsatisfiable for r in rules):

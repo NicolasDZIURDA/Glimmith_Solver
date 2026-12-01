@@ -4,6 +4,7 @@ class Rule:
     defines_regions = True
     preferred_cells = 0     # masque de cases très contraintes : le moteur commence par elles
     clue_cells = 0
+    clue_sizes = None
     needs_clues = False
 
     def start(self, i):                      return 0, 0

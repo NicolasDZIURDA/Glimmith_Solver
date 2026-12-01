@@ -65,6 +65,7 @@ class AreaRule(Rule):
                 if size < s:
                     self.lt[s] |= bit[i]
         self.clue_cells = self.numbered
+        self.clue_sizes = self.required
         self.preferred_cells = self.numbered    # peu de régions possibles : on commence par là
 
     def ready(self):
