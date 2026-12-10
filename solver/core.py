@@ -1,7 +1,7 @@
 """Moteur commun : il ne connaît AUCUNE règle, il appelle leurs hooks."""
 from collections import defaultdict
 from types import SimpleNamespace
-from solver.rules import Rule, symbols, gemini, delta, shape_bank, precision, polyomino, mingle_shape, area, palisade, match, mismatch, range_rule, solitude, size_separation, boxy, non_boxy
+from solver.rules import Rule, symbols, gemini, delta, shape_bank, precision, polyomino, mingle_shape, area, palisade, match, mismatch, range_rule, solitude, size_separation, boxy, non_boxy, bricky, inequality
 from puzzle_utils import prepare_puzzle
 import time
 
@@ -22,6 +22,8 @@ REGISTRY = {
     "size_separation": size_separation.build,
     "boxy": boxy.build,
     "non_boxy": non_boxy.build,
+    "bricky": bricky.build,
+    "inequality": inequality.build,
 }
 
 

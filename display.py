@@ -1,7 +1,9 @@
 import string
+import math
 import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
 from matplotlib.patches import Rectangle
+from matplotlib.patches import Circle
 from matplotlib.collections import LineCollection
 from pathlib import Path
 
@@ -165,6 +167,9 @@ def display_solution(puzzle, solution):
     
     # Affichage des palissades
     draw_palisade(ax, puzzle, height)
+    
+    # Affichage des inégalités
+    draw_inequality(ax, puzzle, height)
 
     ax.set_xlim(0, width)
     ax.set_ylim(0, height)
@@ -355,7 +360,7 @@ def draw_palisade(ax, puzzle, height):
                         color="black",
                         linewidth=3,
                         solid_capstyle="projecting",
-                        zorder=11
+                        zorder=10
                     )
                 else:
                     # Côté ouvert : uniquement les deux petits coins
@@ -396,5 +401,49 @@ def draw_palisade(ax, puzzle, height):
                 marker="o",
                 markersize=2.5,
                 color="black",
-                zorder=12
+                zorder=10
+            )
+            
+def draw_inequality(ax, puzzle, height):
+    """Affiche les inégalités entre deux cellules dans un petit cercle."""
+
+    for symbol, pairs in puzzle.get("inequality", {}).items():
+        for pos1, pos2 in pairs:
+            r1, c1 = pos1
+            r2, c2 = pos2
+
+            # Centre des deux cellules
+            x1, y1 = c1 + 0.5, height - r1 - 0.5
+            x2, y2 = c2 + 0.5, height - r2 - 0.5
+
+            # Milieu entre les deux cellules
+            x = (x1 + x2) / 2
+            y = (y1 + y2) / 2
+
+            # Cercle blanc avec contour noir
+            circle = Circle(
+                (x, y),
+                radius=0.18,
+                facecolor="white",
+                edgecolor="black",
+                linewidth=1.2,
+                zorder=10
+            )
+            ax.add_patch(circle)
+
+            # Angle entre les deux cellules
+            angle = math.degrees(math.atan2(y2 - y1, x2 - x1))
+
+            # Symbole au centre du cercle
+            ax.text(
+                x, y,
+                symbol,
+                ha="center",
+                va="center",
+                fontsize=11,
+                fontweight="bold",
+                color="black",
+                rotation=angle,
+                rotation_mode="anchor",
+                zorder=10
             )
