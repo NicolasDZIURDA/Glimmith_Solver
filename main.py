@@ -48,7 +48,7 @@ puzzle = choose_puzzle()
 
 validate_grid(puzzle["grid"])
 
-supported_rules = ["symbols", "gemini", "delta", "shape_bank", "precision", "polyomino", "mingle_shape", "area", "palisade", "match", "mismatch", "range", "solitude", "size_separation", "boxy", "non_boxy", "bricky", "inequality"]
+supported_rules = ["gemini", "delta", "symbols", "shape_bank", "precision", "polyomino", "mingle_shape", "area", "palisade", "match", "mismatch", "range", "solitude", "size_separation", "boxy", "non_boxy", "bricky", "loopy", "inequality", "difference", "watchtower", "compass"]
 
 unsupported = [
     rule["type"]

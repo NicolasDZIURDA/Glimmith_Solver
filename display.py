@@ -4,6 +4,8 @@ import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
 from matplotlib.patches import Rectangle
 from matplotlib.patches import Circle
+from matplotlib.patches import Polygon
+from matplotlib.patches import Wedge
 from matplotlib.collections import LineCollection
 from pathlib import Path
 
@@ -170,6 +172,15 @@ def display_solution(puzzle, solution):
     
     # Affichage des inégalités
     draw_inequality(ax, puzzle, height)
+    
+    # Affichage des différences
+    draw_difference(ax, puzzle, height)
+    
+    # Affichage des tours de guet
+    draw_watchtower(ax, puzzle, height)
+
+    # Affichage des boussoles
+    draw_compass(ax, puzzle, height)
 
     ax.set_xlim(0, width)
     ax.set_ylim(0, height)
@@ -447,3 +458,265 @@ def draw_inequality(ax, puzzle, height):
                 rotation_mode="anchor",
                 zorder=10
             )
+            
+            # Dessiner le mur entre les deux cellules
+            if r1 == r2:  # Cellules côte à côte
+                wall_x = max(c1, c2)
+                wall_y = height - r1 - 1
+
+                ax.plot(
+                    [wall_x, wall_x],
+                    [wall_y, wall_y + 1],
+                    color="black",
+                    linewidth=4,
+                    solid_capstyle="butt",
+                    zorder=9
+                )
+
+            else:  # Cellules l'une au-dessus de l'autre
+                wall_x = c1
+                wall_y = height - max(r1, r2)
+
+                ax.plot(
+                    [wall_x, wall_x + 1],
+                    [wall_y, wall_y],
+                    color="black",
+                    linewidth=4,
+                    solid_capstyle="butt",
+                    zorder=9
+                )
+                
+def draw_difference(ax, puzzle, height):
+    """Affiche les différences de taille entre deux régions dans un losange."""
+
+    raw = puzzle.get("difference", [])
+
+    # Accepte les deux formats JSON
+    pairs = []
+
+    if isinstance(raw, dict):
+        for difference, items in raw.items():
+            for pos1, pos2 in items:
+                pairs.append((pos1, pos2, str(difference)))
+
+    elif isinstance(raw, list):
+        for pos1, pos2, difference in raw:
+            pairs.append((pos1, pos2, str(difference)))
+
+    for pos1, pos2, value in pairs:
+        r1, c1 = pos1
+        r2, c2 = pos2
+
+        # Centre des deux cellules
+        x1, y1 = c1 + 0.5, height - r1 - 0.5
+        x2, y2 = c2 + 0.5, height - r2 - 0.5
+
+        # Milieu entre les deux cellules
+        x = (x1 + x2) / 2
+        y = (y1 + y2) / 2
+
+        # Taille du losange
+        radius = 0.23
+
+        # Losange blanc avec contour noir
+        diamond = Polygon(
+            [
+                (x, y + radius),
+                (x + radius, y),
+                (x, y - radius),
+                (x - radius, y)
+            ],
+            closed=True,
+            facecolor="white",
+            edgecolor="black",
+            linewidth=1.2,
+            zorder=10
+        )
+        ax.add_patch(diamond)
+
+        # Nombre au centre
+        ax.text(
+            x, y,
+            value,
+            ha="center",
+            va="center",
+            fontsize=10,
+            fontweight="bold",
+            color="black",
+            zorder=11
+        )
+
+        # Dessiner le mur entre les deux cellules
+        if r1 == r2:
+            wall_x = max(c1, c2)
+            wall_y = height - r1 - 1
+
+            ax.plot(
+                [wall_x, wall_x],
+                [wall_y, wall_y + 1],
+                color="black",
+                linewidth=4,
+                solid_capstyle="butt",
+                zorder=9
+            )
+
+        else:
+            wall_x = c1
+            wall_y = height - max(r1, r2)
+
+            ax.plot(
+                [wall_x, wall_x + 1],
+                [wall_y, wall_y],
+                color="black",
+                linewidth=4,
+                solid_capstyle="butt",
+                zorder=9
+            )
+
+def draw_watchtower(ax, puzzle, height):
+    """Affiche les watchtowers sous forme de cercles avec 1 à 4 points."""
+
+    watchtowers = puzzle.get("watchtower", [])
+
+    for group in watchtowers:
+        count = group["count"]
+
+        for cells in group["cells"]:
+            # Coordonnées des centres des cellules
+            centers = [
+                (c + 0.5, height - r - 0.5)
+                for r, c in cells
+            ]
+
+            # Le coin est à l'intersection des cases.
+            # On récupère les limites communes des cellules.
+            x = sum(p[0] for p in centers) / len(centers)
+            y = sum(p[1] for p in centers) / len(centers)
+
+            # Pour les configurations partielles, le centre moyen
+            # ne correspond pas nécessairement au coin.
+            # On utilise les coordonnées des cellules pour retrouver
+            # l'intersection commune.
+            rows = [r for r, c in cells]
+            cols = [c for r, c in cells]
+
+            x = min(cols) + (1 if len(set(cols)) > 1 else 0)
+            y = height - min(rows) - (1 if len(set(rows)) > 1 else 0)
+
+            radius = 0.17
+
+            # Cercle blanc
+            circle = Circle(
+                (x, y),
+                radius=radius,
+                facecolor="white",
+                edgecolor="black",
+                linewidth=1,
+                zorder=20
+            )
+            ax.add_patch(circle)
+
+            # Positions des points selon leur nombre
+            dot_positions = {
+                1: [(0, 0)],
+                2: [(-0.055, 0.055), (0.055, -0.055)],
+                3: [(-0.055, 0.055), (0, 0), (0.055, -0.055)],
+                4: [
+                    (-0.055, 0.055),
+                    (0.055, 0.055),
+                    (-0.055, -0.055),
+                    (0.055, -0.055)
+                ]
+            }
+
+            for dx, dy in dot_positions[count]:
+                dot = Circle(
+                    (x + dx, y + dy),
+                    radius=0.018,
+                    facecolor="black",
+                    edgecolor="black",
+                    zorder=21
+                )
+                ax.add_patch(dot)
+                
+def draw_compass(ax, puzzle, height):
+    """Affiche une croix fine en X avec quatre secteurs circulaires blancs."""
+
+    directions = {
+        "north": (45, 135, 90),
+        "east": (-45, 45, 0),
+        "south": (-135, -45, -90),
+        "west": (135, 225, 180)
+    }
+
+    for item in puzzle.get("compass", []):
+        cells = item.get("cells", [item["cell"]] if "cell" in item else [])
+
+        for r, c in cells:
+            x = c + 0.5
+            y = height - r - 0.5
+
+            # Rayon extérieur des secteurs
+            radius = 0.38
+
+            # Secteurs blancs partant du centre
+            for direction, (start, end, angle) in directions.items():
+                if direction not in item:
+                    continue
+
+                sector = Wedge(
+                    (x, y),
+                    radius,
+                    start,
+                    end,
+                    facecolor="white",
+                    edgecolor="black",
+                    linewidth=0.8,
+                    zorder=10
+                )
+                ax.add_patch(sector)
+
+                # Position du chiffre au milieu du secteur
+                theta = math.radians(angle)
+                text_radius = radius * 0.68
+
+                px = x + math.cos(theta) * text_radius
+                py = y + math.sin(theta) * text_radius
+
+                ax.text(
+                    px, py,
+                    str(item[direction]),
+                    ha="center",
+                    va="center",
+                    fontsize=8,
+                    fontweight="bold",
+                    color="black",
+                    zorder=14
+                )
+
+            # Croix fine tournée de 45 degrés
+            angle = math.radians(45)
+            length = radius
+            half_width = 0.012
+
+            for a in (angle, angle + math.pi / 2):
+                dx = math.cos(a) * length
+                dy = math.sin(a) * length
+
+                px = -math.sin(a) * half_width
+                py = math.cos(a) * half_width
+
+                points = [
+                    (x - dx - px, y - dy - py),
+                    (x + dx - px, y + dy - py),
+                    (x + dx + px, y + dy + py),
+                    (x - dx + px, y - dy + py)
+                ]
+
+                ax.add_patch(Polygon(
+                    points,
+                    closed=True,
+                    facecolor="black",
+                    edgecolor="black",
+                    zorder=12
+                ))
